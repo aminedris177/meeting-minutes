@@ -227,7 +227,7 @@ export interface SeriesFile {
   schemaVersion: number;
   exportedAt: string;
   series: Pick<Series, 'name' | 'taskPrefix' | 'recurrence' | 'defaultTopics' | 'colors' | 'sections' | 'registerName'> & Partial<Pick<Series, 'exportSettings'>>;
-  members: Pick<Person, 'name' | 'title' | 'position' | 'email'>[];
+  members: (Pick<Person, 'name' | 'title' | 'position' | 'email'> & { phone?: string })[];
 }
 
 export async function exportSeriesFile(seriesId: string, d: AppDB = db): Promise<SeriesFile> {
@@ -248,7 +248,7 @@ export async function exportSeriesFile(seriesId: string, d: AppDB = db): Promise
       registerName: s.registerName,
       exportSettings: { visibleStatuses: seriesVisibleStatuses(s) },
     },
-    members: people.filter((p): p is Person => !!p).map(({ name, title, position, email }) => ({ name, title, position, email })),
+    members: people.filter((p): p is Person => !!p).map(({ name, title, position, email, phone }) => ({ name, title, position, email, phone: phone ?? '' })),
   };
 }
 
@@ -276,7 +276,7 @@ export async function importSeriesFile(f: SeriesFile, d: AppDB = db): Promise<{ 
       const key = nameKey(m.name);
       let p = byKey.get(key);
       if (!p) {
-        p = { id: newId(), name: m.name.trim(), title: m.title ?? '', position: m.position ?? '', email: m.email ?? '', active: true, createdAt: Date.now() };
+        p = { id: newId(), name: m.name.trim(), title: m.title ?? '', position: m.position ?? '', email: m.email ?? '', phone: m.phone ?? '', active: true, createdAt: Date.now() };
         await d.people.add(p);
         byKey.set(key, p);
         addedPeople++;

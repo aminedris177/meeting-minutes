@@ -121,7 +121,7 @@ describe('single series transfer', () => {
     const { s } = await seed(src);
     const file = parseSeriesFile(JSON.stringify(await exportSeriesFile(s.id, src)))!;
     expect(file.series).toMatchObject({ name: 'سلسلة', taskPrefix: 'Q', defaultTopics: ['محور'], registerName: 'سجل' });
-    expect(file.members).toEqual([{ name: 'شخص أ', title: 'م/', position: 'قسم', email: 'a@example.test' }]);
+    expect(file.members).toEqual([{ name: 'شخص أ', title: 'م/', position: 'قسم', email: 'a@example.test', phone: '' }]);
     expect(JSON.stringify(file)).not.toContain('مهمة');
 
     const dst = freshDb();

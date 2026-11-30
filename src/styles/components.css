@@ -91,7 +91,7 @@ p.warn {
   font-weight: 600;
   font-size: 0.92rem;
 }
-input:not([type="checkbox"]):not([type="color"]):not([type="file"]),
+input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]),
 textarea,
 select {
   width: 100%;
@@ -1334,4 +1334,53 @@ a.chip {
 }
 .invite-people p {
   margin: 4px 0;
+}
+/* استيراد دليل الأشخاص */
+.people-import {
+  margin-bottom: 8px;
+}
+.map-box {
+  margin: 10px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.map-box summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.map-row {
+  margin: 6px 0;
+}
+.import-counts {
+  margin: 10px 0 4px;
+}
+.import-item .list-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+fieldset.conflict {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px 8px 4px;
+  margin: 2px 0;
+}
+fieldset.conflict legend {
+  font-size: 0.85rem;
+  padding: 0 4px;
+}
+.check-row.small {
+  min-height: 36px;
+  font-size: 0.9rem;
+}
+.check-row input[type='radio'] {
+  appearance: auto;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+  flex: none;
 }

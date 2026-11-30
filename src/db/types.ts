@@ -19,6 +19,8 @@ export interface Person {
   /** المسمى الوظيفي أو القسم */
   position: string;
   email: string;
+  /** الموبايل بصيغة دولية (+20…) — schema 3 */
+  phone?: string;
   active: boolean;
   createdAt: number;
 }

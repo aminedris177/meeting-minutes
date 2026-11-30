@@ -1,15 +1,17 @@
 import { nameKey, normalizeTitle } from '../../domain/names';
+import { planImport, type ImportChoices, type PlanItem } from '../../domain/peopleImport';
 import { db, newId, type AppDB } from '../schema';
 import type { ID, Person } from '../types';
 import { t } from '../../i18n';
 
-export type PersonInput = Pick<Person, 'name' | 'title' | 'position' | 'email'>;
+export type PersonInput = Pick<Person, 'name' | 'title' | 'position' | 'email'> & { phone?: string };
 
 const clean = (p: PersonInput): PersonInput => ({
   name: p.name.replace(/\s+/g, ' ').trim(),
   title: normalizeTitle(p.title),
   position: p.position.trim(),
   email: p.email.trim(),
+  phone: (p.phone ?? '').trim(),
 });
 
 export async function listPeople(d: AppDB = db): Promise<Person[]> {
@@ -101,4 +103,54 @@ export function titleName(title: string): string {
 
 export function displayName(p: Pick<Person, 'name' | 'title'>): string {
   return p.title ? `${titleLabel(p.title)} ${p.name}` : p.name;
+}
+
+/**
+ * تنفيذ خطة استيراد الأشخاص (Excel أو لصق): إضافة الجديد، وملي الخانات الفاضية، والتعارض حسب الاختيار.
+ * مفيش مسح، والمطابقة بتتعمل تاني جوه نفس العملية علشان مفيش تكرار.
+ */
+export async function applyPeopleImport(
+  plan: PlanItem[],
+  choices: ImportChoices = {},
+  d: AppDB = db,
+): Promise<{ added: number; updated: number; rejected: number }> {
+  return d.transaction('rw', d.people, async () => {
+    const fresh = planImport(
+      plan.map((p) => p.row),
+      await d.people.toArray(),
+    );
+    let added = 0;
+    let updated = 0;
+    const rejected = fresh.filter((p) => p.kind === 'rejected').length;
+    const now = Date.now();
+    for (let i = 0; i < fresh.length; i++) {
+      const item = fresh[i];
+      if (item.kind === 'rejected') continue;
+      if (item.kind === 'new') {
+        const r = item.row;
+        await d.people.add({
+          id: newId(),
+          name: r.name,
+          title: normalizeTitle(choices.titles?.[i] ?? r.title),
+          position: r.position,
+          email: r.email,
+          phone: r.phone,
+          active: true,
+          createdAt: now,
+        });
+        added++;
+        continue;
+      }
+      const patch: Partial<Person> = item.kind === 'same' ? {} : { ...item.fills };
+      if (item.kind === 'conflict') {
+        for (const c of item.conflicts) if (choices.takeNew?.has(`${i}:${c.field}`)) patch[c.field] = c.incoming;
+      }
+      if (!item.person.active && choices.activate?.has(i)) patch.active = true;
+      if (Object.keys(patch).length) {
+        await d.people.update(item.person.id, patch);
+        updated++;
+      }
+    }
+    return { added, updated, rejected };
+  });
 }

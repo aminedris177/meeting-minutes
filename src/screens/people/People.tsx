@@ -6,7 +6,8 @@ import { useLive } from '../../db/live';
 import { displayName, listPeople, removePerson } from '../../db/repos/people';
 import type { Person } from '../../db/types';
 import { fmt, t } from '../../i18n';
-import { PastePeople } from './PastePeople';
+import { PeopleImportSheet } from './PeopleImportSheet';
+import { downloadPeopleTemplate } from '../../export/peopleTemplate';
 import { PersonForm } from './PersonForm';
 
 export function PeopleScreen() {
@@ -15,7 +16,21 @@ export function PeopleScreen() {
   const [query, setQuery] = useState('');
   const [showInactive, setShowInactive] = useState(false);
   const [editing, setEditing] = useState<Person | 'new' | null>(null);
-  const [pasting, setPasting] = useState(false);
+  const [importing, setImporting] = useState<'paste' | 'excel' | null>(null);
+  const template = () => void downloadPeopleTemplate().catch((e) => alert(fmt(t().common.error, { msg: String(e) })));
+  const importButtons = (
+    <div class="btn-row tight people-import">
+      <button class="btn ghost sm grow" onClick={() => setImporting('paste')}>
+        {m.paste}
+      </button>
+      <button class="btn ghost sm grow" onClick={() => setImporting('excel')}>
+        {t().pimport.excelButton}
+      </button>
+      <button class="btn ghost sm grow" onClick={template}>
+        {t().pimport.template}
+      </button>
+    </div>
+  );
 
   const q = query.trim();
   const inactiveCount = people?.filter((p) => !p.active).length ?? 0;
@@ -34,16 +49,13 @@ export function PeopleScreen() {
     <Screen
       title={m.title}
       back="#/settings"
-      actions={
-        <button class="btn ghost sm" onClick={() => setPasting(true)}>
-          {m.paste}
-        </button>
-      }
     >
       <p class="muted">
         {m.subtitle}
         {people && people.length > 0 && ` · ${fmt(m.count, { n: people.filter((p) => p.active).length })}`}
       </p>
+
+      {people && people.length > 0 && importButtons}
 
       {people && people.length > 0 && (
         <input class="search" type="search" placeholder={m.search} value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
@@ -51,9 +63,7 @@ export function PeopleScreen() {
 
       {people === undefined ? null : people.length === 0 ? (
         <EmptyState text={m.empty} hint={m.emptyHint}>
-          <button class="btn" onClick={() => setPasting(true)}>
-            {m.paste}
-          </button>
+          {importButtons}
         </EmptyState>
       ) : (
         <ul class="list card flush">
@@ -81,7 +91,7 @@ export function PeopleScreen() {
       {editing && (
         <PersonForm person={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} onRemove={remove} />
       )}
-      {pasting && <PastePeople onClose={() => setPasting(false)} />}
+      {importing && <PeopleImportSheet mode={importing} onClose={() => setImporting(null)} />}
     </Screen>
   );
 }

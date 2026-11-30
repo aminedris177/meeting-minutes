@@ -2,6 +2,7 @@
 // التقويم (آيفون/جوجل/Outlook) هو اللي بيبعت التذكير في معاده — من غير سيرفر وحتى والتطبيق مقفول.
 // الوقت بالمنطقة الزمنية المختارة في الإعدادات (TZID + VTIMEZONE)؛ مواعيد المهام أيام كاملة من غير وقت.
 import type { Recurrence } from '../db/types';
+import { isValidEmail } from '../domain/contact';
 import { addDays, parseISODate, type ISODate } from '../lib/dates';
 
 export type ReminderKey = 'none' | '15m' | '1h' | '1d' | '1d1h';
@@ -198,10 +199,7 @@ export interface MeetingInviteInput {
   attendees: InvitePerson[];
 }
 
-const EMAIL_RE = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[^\s@<>(),;:"]+$/;
-export function isValidEmail(e: string | undefined): e is string {
-  return !!e && EMAIL_RE.test(e.trim());
-}
+export { isValidEmail } from '../domain/contact';
 
 /** CN بين علامتين تنصيص (علشان الفاصلة و; و:)، من غير علامات تنصيص جوه الاسم. */
 function cn(name: string): string {

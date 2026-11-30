@@ -7,6 +7,9 @@ import { addPerson, titleName, updatePerson, type PersonInput } from '../../db/r
 import type { Person } from '../../db/types';
 import { normalizeTitle, splitTitle, TITLES } from '../../domain/names';
 import { fmt, t } from '../../i18n';
+import { useLive } from '../../db/live';
+import { countryForTz, normalizeEmail, normalizePhone } from '../../domain/contact';
+import { getInviteSettings } from '../../export/invite';
 
 interface Props {
   person?: Person;
@@ -22,12 +25,15 @@ export function PersonForm({ person, onClose, onSaved, onRemove }: Props) {
     title: normalizeTitle(person?.title ?? ''),
     position: person?.position ?? '',
     email: person?.email ?? '',
+    phone: person?.phone ?? '',
   });
+  const tz = useLive(async () => (await getInviteSettings()).timeZone, []);
   const [active, setActive] = useState(person?.active ?? true);
   const [triedSave, setTriedSave] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const set = (k: keyof PersonInput) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const phoneCheck = form.phone?.trim() ? normalizePhone(form.phone, countryForTz(tz)) : null;
   const nameError = triedSave && !form.name.trim() ? m.nameRequired : false;
 
   // لو اللقب اتكتب جوه الاسم («م/ فلان»)، انقله لخانة اللقب
@@ -49,7 +55,9 @@ export function PersonForm({ person, onClose, onSaved, onRemove }: Props) {
     setBusy(true);
     // لو اللقب لسه جوه الاسم وقت الحفظ
     const split = splitTitle(form.name);
-    const final = split.title && !form.title ? { ...form, title: split.title, name: split.name } : form;
+    const withTitle = split.title && !form.title ? { ...form, title: split.title, name: split.name } : form;
+    // الإيميل حروف صغيرة، والموبايل بصيغة دولية (+20…)
+    const final = { ...withTitle, email: normalizeEmail(withTitle.email), phone: phoneCheck ? phoneCheck.phone : '' };
     try {
       if (person) {
         await updatePerson(person.id, { ...final, active });
@@ -95,6 +103,14 @@ export function PersonForm({ person, onClose, onSaved, onRemove }: Props) {
         </div>
         <TextField label={m.position} value={form.position} onInput={set('position')} />
         <TextField label={m.email} value={form.email} onInput={set('email')} type="email" inputMode="email" dir="ltr" autoCapitalize="none" />
+        <TextField
+          label={m.phone}
+          value={form.phone ?? ''}
+          onInput={set('phone')}
+          inputMode="numeric"
+          dir="ltr"
+          hint={phoneCheck ? (phoneCheck.ok ? phoneCheck.phone : t().pimport.phoneWarn) : undefined}
+        />
         {person && <Toggle label={m.active} checked={active} onChange={setActive} />}
         {/* زرار submit مخفي علشان «Go» في كيبورد الموبايل يحفظ */}
         <button type="submit" hidden />

@@ -8,6 +8,8 @@ export type XCell = string | number | { date: ISODate } | null | undefined;
 export interface XColumn {
   header: string;
   width: number; // بعدد الحروف تقريباً
+  /** تنسيق «نص» (@) للعمود كله — الموبايل مثلاً، علشان الصفر اللي في الأول ميضيعش */
+  text?: boolean;
 }
 
 export interface XSheet {
@@ -59,7 +61,7 @@ function stylesXml(headerColors: string[]): string {
 <fills count="${hlFill + 1}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fills}<fill><patternFill patternType="solid"><fgColor rgb="FFFDE8E8"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD0D7DE"/></left><right style="thin"><color rgb="FFD0D7DE"/></right><top style="thin"><color rgb="FFD0D7DE"/></top><bottom style="thin"><color rgb="FFD0D7DE"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="${6 + headerColors.length}">
+<cellXfs count="${7 + headerColors.length}">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
 <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf>
@@ -67,6 +69,7 @@ function stylesXml(headerColors: string[]): string {
 <xf numFmtId="0" fontId="0" fillId="${hlFill}" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
 <xf numFmtId="164" fontId="0" fillId="${hlFill}" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf>
 ${headerXfs}
+<xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -86,7 +89,7 @@ function cellXml(ref: string, v: XCell, style: number, dateStyle: number): strin
   return `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
 }
 
-function sheetXml(s: XSheet, headerStyle: number): string {
+function sheetXml(s: XSheet, headerStyle: number, textStyle: number): string {
   const rows: string[] = [];
   let r = 1;
   for (const title of s.titleRows ?? []) {
@@ -99,10 +102,10 @@ function sheetXml(s: XSheet, headerStyle: number): string {
   r++;
   s.rows.forEach((row, i) => {
     const hl = s.highlightRows?.has(i);
-    rows.push(`<row r="${r}">${row.map((v, ci) => cellXml(`${colName(ci)}${r}`, v, hl ? S_BODY_HL : S_BODY, hl ? S_DATE_HL : S_DATE)).join('')}</row>`);
+    rows.push(`<row r="${r}">${row.map((v, ci) => cellXml(`${colName(ci)}${r}`, v, s.columns[ci]?.text ? textStyle : hl ? S_BODY_HL : S_BODY, hl ? S_DATE_HL : S_DATE)).join('')}</row>`);
     r++;
   });
-  const cols = s.columns.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.width}" customWidth="1"/>`).join('');
+  const cols = s.columns.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.width}" customWidth="1"${c.text ? ` style="${textStyle}"` : ''}/>`).join('');
   const lastCol = colName(Math.max(0, s.columns.length - 1));
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
@@ -133,6 +136,6 @@ export function buildXlsx(sheets: XSheet[]): Uint8Array {
       .join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
     'xl/styles.xml': stylesXml(colors),
   };
-  sheets.forEach((s, i) => (files[`xl/worksheets/sheet${i + 1}.xml`] = sheetXml(s, S_HEADER0 + i)));
+  sheets.forEach((s, i) => (files[`xl/worksheets/sheet${i + 1}.xml`] = sheetXml(s, S_HEADER0 + i, S_HEADER0 + colors.length)));
   return zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])));
 }

@@ -58,6 +58,30 @@ export const SCHEMA_VERSIONS: SchemaVersion[] = [
     },
     upgrade: upgradeToV2,
   },
+  {
+    // v1.10.0: خانة الموبايل في دليل الأشخاص
+    version: 3,
+    stores: {
+      org: 'id',
+      people: 'id, name',
+      series: 'id, name',
+      meetings: 'id, seriesId, [seriesId+number], date',
+      attendance: 'id, meetingId, personId',
+      tasks: 'id, seriesId, ownerId, status, meetingId, [seriesId+number]',
+      taskUpdates: 'id, taskId, meetingId',
+      decisions: 'id, meetingId, taskId',
+      registerItems: 'id, seriesId, meetingId',
+      settings: 'key',
+    },
+    upgrade: async (tx) => {
+      await tx
+        .table('people')
+        .toCollection()
+        .modify((p: { phone?: string }) => {
+          if (typeof p.phone !== 'string') p.phone = '';
+        });
+    },
+  },
 ];
 
 /**

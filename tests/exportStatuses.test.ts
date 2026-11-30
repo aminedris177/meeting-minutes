@@ -188,7 +188,7 @@ describe('migration to schema 2', () => {
 
     const up = new AppDB(name);
     await up.open();
-    expect(up.verno).toBe(2);
+    expect(up.verno).toBeGreaterThanOrEqual(2);
     expect((await up.series.get('s'))!.exportSettings).toEqual({ visibleStatuses: ['not_started', 'in_progress', 'blocked'] });
     expect(await up.tasks.get('clear')).toMatchObject({ closedInMeetingId: 'm1', statusBeforeClose: 'blocked' });
     const noMeeting = (await up.tasks.get('noMeeting'))!;
