@@ -38,6 +38,10 @@ export interface SeriesSections {
   signatures: boolean;
 }
 
+export interface SeriesExportSettings {
+  visibleStatuses: TaskStatus[];
+}
+
 export interface SeriesColors {
   primary: string;
   secondary: string;
@@ -64,6 +68,8 @@ export interface Series {
   meetingCounter: number;
   /** إعدادات «إضافة للتقويم» (الساعة والمدة والتذكير) — بتتفتكر للمرة الجاية */
   calendar?: { time: string; durationMin: number; reminder: 'none' | '15m' | '1h' | '1d' | '1d1h' };
+  /** إعدادات تصدير المتابعة: الحالات اللي تظهر في الملف (schema 2) */
+  exportSettings: SeriesExportSettings;
   archived: boolean;
   createdAt: number;
   updatedAt: number;
@@ -184,6 +190,10 @@ export interface Task {
   priority: TaskPriority;
   status: TaskStatus;
   closedDate?: ISODate;
+  /** الاجتماع اللي اتقفلت فيه (فاضي لو اتقفلت برّه اجتماع أو مش معروف) */
+  closedInMeetingId?: ID;
+  /** آخر حالة مفتوحة قبل الإغلاق — «إعادة فتح» بترجعها */
+  statusBeforeClose?: TaskStatus;
   /** الاجتماع اللي اتفتحت فيه */
   meetingId?: ID;
   createdAt: number;

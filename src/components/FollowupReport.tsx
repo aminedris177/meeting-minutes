@@ -1,5 +1,6 @@
 // تقرير متابعة المهام لسلسلة واحدة (للـ PDF، صفحة A4 بالعرض).
-import type { Person, Series, Task, TaskUpdate } from '../db/types';
+import type { Person, Series, Task, TaskStatus, TaskUpdate } from '../db/types';
+import { isDefaultSelection } from '../domain/exportStatuses';
 import { displayName } from '../db/repos/people';
 import { CREAM_COLOR, LIGHT_COLOR } from '../domain/series';
 import { dir, t } from '../i18n';
@@ -17,6 +18,8 @@ export interface FollowupData {
   series: Series;
   today: ISODate;
   rows: FollowupRow[];
+  /** الحالات المعروضة في الجدول */
+  statuses: TaskStatus[];
   counts: { open: number; overdue: number; done: number; total: number };
 }
 
@@ -54,9 +57,15 @@ export function FollowupReport({ data, logoUrl }: { data: FollowupData; logoUrl?
               <td>
                 {f.done}: <b>{data.counts.done}</b>
               </td>
+              <td class="mv-sub">{f.seriesTotal}</td>
             </tr>
           </tbody>
         </table>
+        {!isDefaultSelection(data.statuses) && (
+          <p class="mv-shown">
+            {f.shownStatuses}: {data.statuses.map((s) => st[s]).join('، ')}
+          </p>
+        )}
       </header>
 
       <section class="mv-block mv-section" data-block data-split>

@@ -91,9 +91,13 @@ export async function setTaskStatus(
     if (!task) throw new Error('Task not found');
     if (task.status === status) return;
     const closing = !isOpen({ status });
+    const wasOpen = isOpen(task);
     await d.tasks.update(id, {
       status,
-      closedDate: closing ? (isOpen(task) ? today : (task.closedDate ?? today)) : undefined,
+      closedDate: closing ? (wasOpen ? today : (task.closedDate ?? today)) : undefined,
+      // من «تم» لـ«ملغي»: نفس الاجتماع ونفس الحالة اللي قبل الإغلاق
+      closedInMeetingId: closing ? (wasOpen ? opts.meetingId : (task.closedInMeetingId ?? opts.meetingId)) : undefined,
+      statusBeforeClose: closing ? (wasOpen ? task.status : task.statusBeforeClose) : undefined,
       updatedAt: Date.now(),
     });
     await d.taskUpdates.add({
@@ -108,6 +112,19 @@ export async function setTaskStatus(
       createdAt: stamp(),
     });
   });
+}
+
+/**
+ * إعادة فتح مهمة مقفولة: بترجع لآخر حالة كانت عليها قبل الإغلاق (ولو مش متسجلة «جارٍ»)، بنفس رقمها.
+ * تاريخ الإغلاق والاجتماع بيتمسحوا، وبيتضاف في السجل تحديث فيه note. مفيش حاجة بتتمسح من السجل.
+ */
+export async function reopenTask(id: ID, today: ISODate, note: string, d: AppDB = db): Promise<TaskStatus> {
+  const task = await d.tasks.get(id);
+  if (!task) throw new Error('Task not found');
+  if (isOpen(task)) return task.status;
+  const back: TaskStatus = task.statusBeforeClose && isOpen({ status: task.statusBeforeClose }) ? task.statusBeforeClose : 'in_progress';
+  await setTaskStatus(id, back, today, { note }, d);
+  return back;
 }
 
 export interface UpdateInput {

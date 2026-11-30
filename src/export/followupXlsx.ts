@@ -3,6 +3,8 @@
 import type { FollowupData } from '../components/FollowupReport';
 import { displayName } from '../db/repos/people';
 import { isOpen } from '../domain/delay';
+import { isDefaultSelection } from '../domain/exportStatuses';
+import type { TaskStatus } from '../db/types';
 import { isRtl, t } from '../i18n';
 import { formatDate } from '../lib/dates';
 import { buildXlsx, type XCell } from './xlsxWrite';
@@ -16,8 +18,11 @@ export function buildFollowupXlsx(data: FollowupData): Uint8Array {
   const owner = (r: (typeof data.rows)[number]) => (r.owner ? displayName(r.owner) : '');
   const date = (d?: string): XCell => (d ? { date: d } : null);
   const titleRows = [`${t().report.title} — ${data.series.name}`, `${data.orgName ? data.orgName + ' · ' : ''}${t().report.date}: ${formatDate(data.today)}`];
+  if (!isDefaultSelection(data.statuses)) titleRows.push(`${t().report.shownStatuses}: ${data.statuses.map((s) => st[s]).join(rtl ? '، ' : ', ')}`);
+  // شيت «المغلق» بيظهر بس لو «تم» أو «ملغي» متعلّمين
+  const showClosed = data.statuses.some((s) => !isOpen({ status: s }));
 
-  return buildXlsx([
+  const sheets: Parameters<typeof buildXlsx>[0] = [
     {
       name: x.openSheet,
       rtl,
@@ -64,12 +69,14 @@ export function buildFollowupXlsx(data: FollowupData): Uint8Array {
       ],
       rows: closed.map((r) => [r.task.code, r.task.topic, r.task.description, owner(r), st[r.task.status], date(r.task.closedDate), r.latest?.text ?? '']),
     },
-  ]);
+  ];
+  return buildXlsx(showClosed ? sheets : sheets.slice(0, 1));
 }
 
-export async function exportFollowupXlsx(seriesId: string): Promise<void> {
+/** statuses: للتصدير ده بس (من غير → المحفوظ في السلسلة) */
+export async function exportFollowupXlsx(seriesId: string, statuses?: readonly TaskStatus[]): Promise<void> {
   const [{ buildFollowupData }, { safeFileName, shareOrDownload }] = await Promise.all([import('./followupData'), import('./share')]);
-  const data = await buildFollowupData(seriesId);
+  const data = await buildFollowupData(seriesId, undefined, undefined, statuses);
   const bytes = buildFollowupXlsx(data);
   const blob = new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   try {

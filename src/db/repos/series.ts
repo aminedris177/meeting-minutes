@@ -1,9 +1,10 @@
 import { isOpen, isOverdue } from '../../domain/delay';
+import { normalizeStatuses } from '../../domain/exportStatuses';
 import { isValidColor, isValidPrefix, normalizePrefix, type SeriesDraft } from '../../domain/series';
 import { isValidRecurrence } from '../../domain/recurrence';
 import type { ISODate } from '../../lib/dates';
 import { db, newId, type AppDB } from '../schema';
-import type { ID, Series } from '../types';
+import type { ID, Series, TaskStatus } from '../types';
 
 export type SeriesError = 'name' | 'prefix' | 'recurrence' | 'colors';
 
@@ -25,6 +26,7 @@ function cleanDraft(draft: SeriesDraft): SeriesDraft {
     memberIds: [...new Set(draft.memberIds)],
     defaultTopics: draft.defaultTopics.map((t) => t.trim()).filter(Boolean),
     registerName: draft.registerName.trim(),
+    exportSettings: { visibleStatuses: normalizeStatuses(draft.exportSettings?.visibleStatuses) },
   };
 }
 
@@ -50,6 +52,12 @@ export async function updateSeries(id: ID, draft: SeriesDraft, d: AppDB = db): P
   const errors = validateSeries(draft);
   if (errors.length) throw new Error(`Invalid series: ${errors.join(', ')}`);
   await d.series.update(id, { ...cleanDraft(draft), updatedAt: Date.now() });
+}
+
+/** حفظ الحالات الافتراضية لتصدير المتابعة (من القايمة قبل التصدير أو من صفحة السلسلة). */
+export async function setSeriesExportStatuses(id: ID, statuses: readonly TaskStatus[], d: AppDB = db): Promise<void> {
+  if (!statuses.length) throw new Error('At least one status');
+  await d.series.update(id, { exportSettings: { visibleStatuses: normalizeStatuses(statuses) }, updatedAt: Date.now() });
 }
 
 export async function setSeriesArchived(id: ID, archived: boolean, d: AppDB = db): Promise<void> {

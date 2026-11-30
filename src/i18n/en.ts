@@ -422,6 +422,8 @@ export const en: Messages = {
     continued: '(continued)',
     empty: 'No tasks.',
     export: 'Follow-up PDF',
+    seriesTotal: '(series total)',
+    shownStatuses: 'Statuses shown',
   },
 
   archive: {
@@ -433,6 +435,22 @@ export const en: Messages = {
     noClosed: 'No closed tasks.',
     showAll: 'Show all ({n})',
     view: 'View minutes',
+    latest: 'Latest update',
+    closedIn: 'Closed in meeting {n}',
+    reopen: 'Reopen',
+    confirmReopen: 'Reopen task {code}? It goes back to “{status}” with the same number, and its update history stays as is.',
+    reopenedNote: 'Reopened',
+  },
+
+  exportSet: {
+    title: 'Follow-up export settings',
+    hint: 'The statuses shown in the follow-up file (PDF and Excel). The numbers in the file header are always for all tasks in the series.',
+    atLeastOne: 'At least one status is required.',
+    sheetTitle: 'Export follow-up file',
+    sheetHint: 'Choose the statuses shown in the file. This choice is for this export only, unless you tick “Save as default”.',
+    saveDefault: 'Save as default for the series',
+    exportPdf: 'Export PDF',
+    exportXlsx: 'Export Excel',
   },
 
   org: {
@@ -767,7 +785,7 @@ export const en: Messages = {
           'Series finished? From its settings → “Archive series”. It is hidden from Home and all its data is kept.',
           'Want to remove a series completely? Archive it first, then in its settings → “Delete series permanently”, and type its task prefix (like QA) to confirm. All its meetings and tasks are deleted, people stay in the directory, and a safety copy is saved first.',
         ],
-        tips: ['Approved minutes are saved exactly as approved, so exporting them again gives the same document even if task statuses changed later.'],
+        tips: ['Approved minutes are saved exactly as approved, so exporting them again gives the same document even if task statuses changed later.', 'Closed tasks: filter by series and status (done / cancelled); each task shows its latest update and closing date. “Reopen” returns the task to its last status before closing (or “In progress”) with the same number, and its update history stays as is.'],
       },
       {
         id: 'people',
@@ -789,6 +807,7 @@ export const en: Messages = {
           'A copy of every file you export is saved in the app automatically: Settings → “Exported files”. They are grouped by series; share them again or delete them (one by one, or “Select” for several). The file is still downloaded or shared as before.',
         ],
         tips: [
+          'By default the follow-up file shows open tasks only. The export button opens a status list: add “Done” or “Cancelled” for this export only, or tick “Save as default”. You can also change the default from the series page → “Follow-up export settings”. The numbers in the file header always cover all tasks in the series.',
           'The follow-up Excel file can be imported back into the app.',
           'The follow-up file shows only the latest update of each task. The minutes show the update written in that meeting.',
           'Storage: “Delete files older than 3 months” frees space. If storage passes 80%, a notice shows on Home. If it is completely full, exporting still works but the copy is not saved in the app.',

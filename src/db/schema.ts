@@ -5,6 +5,7 @@
 // 2. لو فيه تحويل بيانات، اكتبه في upgrade، وخلّيه يحافظ على كل البيانات القديمة.
 // 3. ضيف اختبار في tests/migrations.test.ts: افتح على النسخة القديمة، ضيف بيانات، افتح على الجديدة، اتأكد إنها سليمة.
 import Dexie, { type EntityTable, type Transaction } from 'dexie';
+import { DEFAULT_VISIBLE_STATUSES } from '../domain/exportStatuses';
 import type {
   Attendance,
   Decision,
@@ -40,7 +41,56 @@ export const SCHEMA_VERSIONS: SchemaVersion[] = [
       settings: 'key',
     },
   },
+  {
+    // v1.8.0: إعدادات تصدير المتابعة، والاجتماع اللي المهمة اتقفلت فيه، وآخر حالة قبل الإغلاق
+    version: 2,
+    stores: {
+      org: 'id',
+      people: 'id, name',
+      series: 'id, name',
+      meetings: 'id, seriesId, [seriesId+number], date',
+      attendance: 'id, meetingId, personId',
+      tasks: 'id, seriesId, ownerId, status, meetingId, [seriesId+number]',
+      taskUpdates: 'id, taskId, meetingId',
+      decisions: 'id, meetingId, taskId',
+      registerItems: 'id, seriesId, meetingId',
+      settings: 'key',
+    },
+    upgrade: upgradeToV2,
+  },
 ];
+
+/**
+ * v1 → v2:
+ * - كل سلسلة من غير إعداد تصدير بتاخد الافتراضي.
+ * - المهام المقفولة: الاجتماع وآخر حالة قبل الإغلاق من آخر تحديث غيّر الحالة للحالة الحالية.
+ *   لو مش واضح (مفيش تحديث كده، أو من غير اجتماع) بيفضل فاضي — مفيش تخمين.
+ */
+async function upgradeToV2(tx: Transaction): Promise<void> {
+  await tx
+    .table('series')
+    .toCollection()
+    .modify((s: { exportSettings?: { visibleStatuses?: unknown[] } }) => {
+      if (!s.exportSettings?.visibleStatuses?.length) s.exportSettings = { visibleStatuses: [...DEFAULT_VISIBLE_STATUSES] };
+    });
+  const updates = (await tx.table('taskUpdates').toArray()) as TaskUpdate[];
+  const byTask = new Map<string, TaskUpdate[]>();
+  for (const u of updates) {
+    if (!u.status) continue;
+    if (!byTask.has(u.taskId)) byTask.set(u.taskId, []);
+    byTask.get(u.taskId)!.push(u);
+  }
+  await tx
+    .table('tasks')
+    .toCollection()
+    .modify((task: Task) => {
+      if (task.status !== 'done' && task.status !== 'cancelled') return;
+      const last = (byTask.get(task.id) ?? []).sort((a, b) => b.createdAt - a.createdAt)[0];
+      if (!last || last.status !== task.status) return;
+      if (last.meetingId) task.closedInMeetingId = last.meetingId;
+      if (last.prevStatus && last.prevStatus !== 'done' && last.prevStatus !== 'cancelled') task.statusBeforeClose = last.prevStatus;
+    });
+}
 
 export const LATEST_VERSION = SCHEMA_VERSIONS[SCHEMA_VERSIONS.length - 1].version;
 export const DB_NAME = 'meeting-minutes';

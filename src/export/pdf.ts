@@ -1,6 +1,7 @@
 // PDF: المستند بيترسم HTML في مكان مخفي، بيتقسم لصفحات A4 (من غير قطع صفوف)،
 // كل صفحة بتتصور بـ html2canvas كـ JPEG مضغوط، وبتتجمع بـ jsPDF.
 import { h, render, type VNode } from 'preact';
+import type { TaskStatus } from '../db/types';
 import { FollowupReport } from '../components/FollowupReport';
 import { MinutesView } from '../components/MinutesView';
 import { db } from '../db/schema';
@@ -77,8 +78,9 @@ export async function exportMinutesPdf(model: MinutesModel, logoUrl?: string): P
 
 // ===== ملف المتابعة لكل سلسلة =====
 
-export async function exportFollowupPdf(seriesId: string): Promise<void> {
-  const data = await buildFollowupData(seriesId);
+/** statuses: للتصدير ده بس (من غير → المحفوظ في السلسلة) */
+export async function exportFollowupPdf(seriesId: string, statuses?: readonly TaskStatus[]): Promise<void> {
+  const data = await buildFollowupData(seriesId, undefined, undefined, statuses);
   const logo = (await db.org.get('org'))?.logo;
   const logoUrl = logo ? URL.createObjectURL(logo) : undefined;
   try {

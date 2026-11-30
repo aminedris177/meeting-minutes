@@ -263,3 +263,12 @@
 .pdf-page .mv-section {
   margin-top: 14px;
 }
+/* سطر «الحالات المعروضة» في رأس ملف المتابعة */
+.mv-shown {
+  margin: 4px 0 0;
+  font-size: 0.85em;
+  color: #555;
+}
+.mv-info td.mv-sub {
+  white-space: nowrap;
+}

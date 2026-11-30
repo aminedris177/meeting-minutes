@@ -1,5 +1,6 @@
 // قيم افتراضية وتحقق لإعدادات السلسلة.
 import type { Series, SeriesColors, SeriesSections } from '../db/types';
+import { DEFAULT_VISIBLE_STATUSES } from './exportStatuses';
 
 export const DEFAULT_COLORS: SeriesColors = { primary: '#1F3864', secondary: '#0E7C86' };
 /** ألوان ثابتة للمحضر (فاتح وكريمي) */
@@ -43,5 +44,6 @@ export function emptySeriesDraft(): SeriesDraft {
     colors: { ...DEFAULT_COLORS },
     sections: { ...DEFAULT_SECTIONS },
     registerName: '',
+    exportSettings: { visibleStatuses: [...DEFAULT_VISIBLE_STATUSES] },
   };
 }

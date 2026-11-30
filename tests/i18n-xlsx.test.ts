@@ -11,6 +11,7 @@ import { mapStatus, parseTaskSheets, type SheetInput } from '../src/domain/excel
 import { emptySeriesDraft } from '../src/domain/series';
 import { buildMinutesDocx } from '../src/export/docxBuild';
 import { buildFollowupData } from '../src/export/followupData';
+import { ALL_STATUSES } from '../src/domain/exportStatuses';
 import { buildFollowupXlsx } from '../src/export/followupXlsx';
 import { excelSerial } from '../src/export/xlsxWrite';
 import { minutesFileName } from '../src/export/share';
@@ -88,7 +89,7 @@ describe('follow-up Excel export', () => {
 
   it('writes two RTL sheets with real dates and the follow-up columns', async () => {
     const { d, s } = await seed();
-    const bytes = buildFollowupXlsx(await buildFollowupData(s.id, '2026-11-18', d));
+    const bytes = buildFollowupXlsx(await buildFollowupData(s.id, '2026-11-18', d, ALL_STATUSES));
     if (process.env.XLSX_OUT) (await import('node:fs')).writeFileSync(process.env.XLSX_OUT, bytes);
     const files = unzipSync(bytes);
     const sheet1 = strFromU8(files['xl/worksheets/sheet1.xml']);
@@ -100,7 +101,7 @@ describe('follow-up Excel export', () => {
 
   it('round-trips: export, read back with the importer, same tasks', async () => {
     const { d, s } = await seed();
-    const bytes = buildFollowupXlsx(await buildFollowupData(s.id, '2026-11-18', d));
+    const bytes = buildFollowupXlsx(await buildFollowupData(s.id, '2026-11-18', d, ALL_STATUSES));
     const sheets = (await readXlsxFile(Buffer.from(bytes))) as unknown as SheetInput[];
     const rows = parseTaskSheets(sheets);
     expect(rows.map((r) => [r.code, r.description, r.status])).toEqual([
@@ -122,7 +123,7 @@ describe('follow-up Excel export', () => {
   it('round-trips in English too', async () => {
     const { d, s } = await seed();
     setLang('en');
-    const bytes = buildFollowupXlsx(await buildFollowupData(s.id, '2026-11-18', d));
+    const bytes = buildFollowupXlsx(await buildFollowupData(s.id, '2026-11-18', d, ALL_STATUSES));
     expect(strFromU8(unzipSync(bytes)['xl/worksheets/sheet1.xml'])).not.toContain('rightToLeft');
     const rows = parseTaskSheets((await readXlsxFile(Buffer.from(bytes))) as unknown as SheetInput[]);
     expect(rows.map((r) => [r.code, r.status])).toEqual([

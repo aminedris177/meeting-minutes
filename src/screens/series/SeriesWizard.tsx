@@ -21,6 +21,8 @@ import { db } from '../../db/schema';
 import type { RecurrenceKind, Series } from '../../db/types';
 import { isValidRecurrence, nextMeetingDate } from '../../domain/recurrence';
 import { DEFAULT_COLORS, emptySeriesDraft, normalizePrefix, PREFIX_MAX, type SeriesDraft } from '../../domain/series';
+import { seriesVisibleStatuses } from '../../domain/exportStatuses';
+import { ExportStatusPicker } from '../../components/ExportStatusPicker';
 import { formatTaskCode } from '../../domain/numbering';
 import { fmt, t } from '../../i18n';
 import { formatDate } from '../../lib/dates';
@@ -72,7 +74,7 @@ function WizardBody({ existing }: { existing?: Series }) {
   const initial = useMemo<SeriesDraft>(() => {
     if (!existing) return emptySeriesDraft();
     const { name, taskPrefix, recurrence, firstMeetingDate, memberIds, defaultTopics, colors, sections, registerName } = existing;
-    return { name, taskPrefix, recurrence, firstMeetingDate, memberIds, defaultTopics, colors, sections, registerName };
+    return { name, taskPrefix, recurrence, firstMeetingDate, memberIds, defaultTopics, colors, sections, registerName, exportSettings: { visibleStatuses: seriesVisibleStatuses(existing) } };
   }, [existing]);
 
   const [draft, setDraft] = useState<SeriesDraft>(initial);
@@ -385,6 +387,15 @@ function WizardBody({ existing }: { existing?: Series }) {
               {draft.sections.register && (
                 <TextField label={m.registerName} value={draft.registerName} onInput={(v) => set('registerName', v)} placeholder={m.registerPlaceholder} />
               )}
+            </section>
+
+            <section class="card">
+              <h2>{t().exportSet.title}</h2>
+              <p class="muted small">{t().exportSet.hint}</p>
+              <ExportStatusPicker
+                value={draft.exportSettings.visibleStatuses}
+                onChange={(visibleStatuses) => set('exportSettings', { visibleStatuses })}
+              />
             </section>
 
             <section class="card">

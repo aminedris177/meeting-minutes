@@ -3,6 +3,7 @@
 import Dexie from 'dexie';
 import { clearAllFiles } from './files';
 import { nameKey } from '../domain/names';
+import { seriesVisibleStatuses } from '../domain/exportStatuses';
 import { t } from '../i18n';
 import { AppDB, db, LATEST_VERSION, newId } from './schema';
 import { SETTING } from './repos/settings';
@@ -225,7 +226,7 @@ export interface SeriesFile {
   format: typeof SERIES_FORMAT;
   schemaVersion: number;
   exportedAt: string;
-  series: Pick<Series, 'name' | 'taskPrefix' | 'recurrence' | 'defaultTopics' | 'colors' | 'sections' | 'registerName'>;
+  series: Pick<Series, 'name' | 'taskPrefix' | 'recurrence' | 'defaultTopics' | 'colors' | 'sections' | 'registerName'> & Partial<Pick<Series, 'exportSettings'>>;
   members: Pick<Person, 'name' | 'title' | 'position' | 'email'>[];
 }
 
@@ -245,6 +246,7 @@ export async function exportSeriesFile(seriesId: string, d: AppDB = db): Promise
       colors: s.colors,
       sections: s.sections,
       registerName: s.registerName,
+      exportSettings: { visibleStatuses: seriesVisibleStatuses(s) },
     },
     members: people.filter((p): p is Person => !!p).map(({ name, title, position, email }) => ({ name, title, position, email })),
   };
@@ -284,6 +286,8 @@ export async function importSeriesFile(f: SeriesFile, d: AppDB = db): Promise<{ 
     const now = Date.now();
     const series: Series = {
       ...f.series,
+      // ملفات السلسلة القديمة (قبل v1.8.0) من غير إعداد تصدير → الافتراضي
+      exportSettings: { visibleStatuses: seriesVisibleStatuses(f.series) },
       id: newId(),
       memberIds,
       firstMeetingDate: undefined,

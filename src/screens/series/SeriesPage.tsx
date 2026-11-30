@@ -1,6 +1,7 @@
 // صفحة السلسلة: الاجتماع القادم، بدء/استكمال اجتماع، قائمة الاجتماعات، والمهام.
 import { useState } from 'preact/hooks';
-import { FollowupExportButtons } from '../../components/FollowupExportButtons';
+import { ExportSettingsSheet, FollowupExportButtons } from '../../components/FollowupExportButtons';
+import { seriesVisibleStatuses } from '../../domain/exportStatuses';
 import { EmptyState, Screen } from '../../components/Screen';
 import { CalendarIcon, ChevronIcon, PlusIcon, SettingsIcon } from '../../components/icons';
 import { useLive } from '../../db/live';
@@ -38,6 +39,7 @@ function SeriesBody({ id }: { id: string }) {
   const summary = useLive(async () => (await listSeriesSummaries(today)).find((x) => x.series.id === id), [id, today]);
   const [busy, setBusy] = useState(false);
   const [calOpen, setCalOpen] = useState(false);
+  const [exportSet, setExportSet] = useState(false);
   const [cancelDraft, setCancelDraft] = useState(false);
   if (!series) return <main class="screen" />;
 
@@ -114,6 +116,14 @@ function SeriesBody({ id }: { id: string }) {
         </button>
       )}
       <FollowupExportButtons seriesId={id} />
+      <button class="card nav-card" onClick={() => setExportSet(true)}>
+        <span class="list-main">
+          <span class="list-title">{t().exportSet.title}</span>
+          <span class="list-sub">{seriesVisibleStatuses(series).map((s) => t().task.statuses[s]).join('، ')}</span>
+        </span>
+        <ChevronIcon />
+      </button>
+      {exportSet && <ExportSettingsSheet seriesId={id} initial={seriesVisibleStatuses(series)} onClose={() => setExportSet(false)} />}
       <div class="btn-row tight">
         {!series.archived && (
           <button class="btn ghost grow" onClick={() => setCalOpen(true)}>

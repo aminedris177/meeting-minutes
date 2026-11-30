@@ -3,12 +3,11 @@ import { useState } from 'preact/hooks';
 import { EmptyState, Screen } from '../components/Screen';
 import { Segmented } from '../components/fields';
 import { useLive } from '../db/live';
-import { displayName } from '../db/repos/people';
 import { db } from '../db/schema';
 import type { Meeting, Series } from '../db/types';
-import { isOpen } from '../domain/delay';
 import { fmt, t } from '../i18n';
 import { formatDate } from '../lib/dates';
+import { ClosedTasks } from './archive/ClosedTasks';
 
 type Tab = 'meetings' | 'tasks' | 'series';
 const PREVIEW_N = 5;
@@ -25,9 +24,6 @@ export function ArchiveScreen() {
 
   const finals = (s: Series): Meeting[] =>
     data.meetings.filter((m) => m.seriesId === s.id && m.status === 'final').sort((x, y) => y.number - x.number);
-  const pMap = new Map(data.people.map((p) => [p.id, p]));
-  const sMap = new Map(data.series.map((s) => [s.id, s]));
-  const closed = data.tasks.filter((x) => !isOpen(x)).sort((x, y) => (y.closedDate ?? '').localeCompare(x.closedDate ?? ''));
   const archivedSeries = data.series.filter((s) => s.archived);
 
   return (
@@ -80,38 +76,7 @@ export function ArchiveScreen() {
             })
         ))}
 
-      {tab === 'tasks' &&
-        (closed.length === 0 ? (
-          <EmptyState text={a.noClosed} />
-        ) : (
-          <ul class="list card flush">
-            {closed.map((x) => {
-              const owner = x.ownerId ? pMap.get(x.ownerId) : undefined;
-              return (
-                <li key={x.id}>
-                  <a class="list-row" href={`#/task/${x.id}`}>
-                    <span class="code" dir="ltr">
-                      {x.code}
-                    </span>
-                    <span class="list-main">
-                      <span class="list-title">{x.description}</span>
-                      <span class="list-sub">
-                        {sMap.get(x.seriesId)?.name} · {owner ? displayName(owner) : t().task.unassigned}
-                        {x.closedDate && (
-                          <>
-                            {' · '}
-                            <span dir="ltr">{formatDate(x.closedDate)}</span>
-                          </>
-                        )}
-                      </span>
-                    </span>
-                    <span class={`status s-${x.status}`}>{t().task.statusesShort[x.status]}</span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        ))}
+      {tab === 'tasks' && <ClosedTasks tasks={data.tasks} series={data.series} people={data.people} meetings={data.meetings} />}
 
       {tab === 'series' &&
         (archivedSeries.length === 0 ? (
