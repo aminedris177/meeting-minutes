@@ -70,3 +70,72 @@ export function inviteDescription(tasks: InviteTask[], ownerNames: Map<ID, strin
   }
   return lines.map((x) => (rtl && x ? RLM + x : x)).join('\n');
 }
+
+// ===== إيميل الدعوة (mailto:) =====
+
+export interface InviteMailLabels {
+  when: string; // «الميعاد: {date} {time} ({min} دقيقة)»
+  attach: string;
+  owner: string; // «{name}: {n} مهمة»
+  ownerLate: string; // «{name}: {n} مهمة، منها {late} متأخرة»
+  total: string; // «المهام المفتوحة: {n}، منها {late} متأخرة»
+}
+
+const fillIn = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ''));
+
+/** الحد الأقصى لنص الإيميل المقري (مش الرابط) — أطول من كده بيتقصّر لملخص. */
+export const MAIL_BODY_MAX = 1800;
+
+export type MailLevel = 'full' | 'summary' | 'total';
+
+/**
+ * نص إيميل الدعوة على 3 مستويات: كامل (نفس وصف الدعوة) ← ملخص بعدد المهام لكل مسؤول ← الإجمالي بس.
+ * بياخد أول مستوى نصه في حدود max. الميعاد وسطر المرفق موجودين دايماً.
+ */
+export function inviteMailBody(
+  tasks: InviteTask[],
+  ownerNames: Map<ID, string>,
+  today: ISODate,
+  when: { date: string; time: string; min: number },
+  L: InviteLabels & InviteMailLabels,
+  rtl: boolean,
+  max = MAIL_BODY_MAX,
+): { body: string; level: MailLevel } {
+  const mark = (x: string) => (rtl && x ? RLM + x : x);
+  const ltr = (s: string) => (rtl ? LRM + s + LRM : s);
+  const head = mark(fillIn(L.when, { date: ltr(when.date), time: ltr(when.time), min: when.min }));
+  const tail = mark(L.attach);
+  const open = tasks.filter(isOpen);
+  const lateOf = (list: InviteTask[]) => list.filter((t) => delayDays(t, today) > 0).length;
+
+  const full = [head, '', inviteDescription(tasks, ownerNames, today, L, rtl), '', tail].join('\n');
+  // ملخص: سطر لكل مسؤول بنفس ترتيب الوصف
+  const groups = new Map<string, InviteTask[]>();
+  for (const t of open) {
+    const key = t.ownerId && ownerNames.has(t.ownerId) ? t.ownerId : '';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(t);
+  }
+  const ordered = [...groups.entries()].sort(([ka, a], [kb, b]) => {
+    if (!ka !== !kb) return ka ? -1 : 1;
+    if (!!lateOf(a) !== !!lateOf(b)) return lateOf(a) ? -1 : 1;
+    return (ownerNames.get(ka) ?? '').localeCompare(ownerNames.get(kb) ?? '', 'ar');
+  });
+  const total = mark(fillIn(L.total, { n: open.length, late: lateOf(open) }));
+  const summaryLines = ordered.map(([k, list]) => {
+    const late = lateOf(list);
+    return mark(fillIn(late ? L.ownerLate : L.owner, { name: k ? ownerNames.get(k)! : L.unassigned, n: list.length, late }));
+  });
+  const summary = [head, '', total, ...summaryLines, '', tail].join('\n');
+  const totalOnly = [head, '', open.length ? total : mark(L.none), '', tail].join('\n');
+
+  if (full.length <= max) return { body: full, level: 'full' };
+  if (summary.length <= max) return { body: summary, level: 'summary' };
+  return { body: totalOnly, level: 'total' };
+}
+
+/** رابط mailto: الإيميلات كاملة في «إلى» (مفصولة بفاصلة)، والعنوان والنص متشفّرين، والسطور CRLF. */
+export function mailtoHref(to: string[], subject: string, body: string): string {
+  const enc = (s: string) => encodeURIComponent(s.replace(/\r?\n/g, '\r\n'));
+  return `mailto:${to.join(',')}?subject=${enc(subject)}&body=${enc(body)}`;
+}

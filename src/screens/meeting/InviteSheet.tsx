@@ -6,8 +6,9 @@ import { Sheet } from '../../components/Sheet';
 import { useLive } from '../../db/live';
 import type { Meeting } from '../../db/types';
 import { isValidEmail } from '../../export/ics';
-import { buildInviteFile, loadInviteData, rememberChoice, saveOrganizer, savedChoice, type InviteChoice } from '../../export/invite';
-import { shareOrDownload } from '../../export/share';
+import { buildInviteFile, buildInviteMail, loadInviteData, rememberChoice, saveOrganizer, savedChoice, type InviteChoice } from '../../export/invite';
+import { downloadFile, shareOrDownload } from '../../export/share';
+import { isIOS } from '../../lib/platform';
 import { fmt, t } from '../../i18n';
 import { formatDate, todayISO } from '../../lib/dates';
 
@@ -30,28 +31,6 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** يفتح تطبيق Outlook؛ لو الصفحة فضلت ظاهرة بعد ثانيتين، الرابط مااشتغلش. */
-function openOutlook(onFail: () => void): void {
-  let left = false;
-  const hide = () => {
-    if (document.visibilityState === 'hidden') left = true;
-  };
-  document.addEventListener('visibilitychange', hide);
-  window.addEventListener('pagehide', hide);
-  window.addEventListener('blur', hide);
-  try {
-    window.location.href = 'ms-outlook://';
-  } catch {
-    /* بعض المتصفحات بترمي خطأ للروابط غير المعروفة */
-  }
-  setTimeout(() => {
-    document.removeEventListener('visibilitychange', hide);
-    window.removeEventListener('pagehide', hide);
-    window.removeEventListener('blur', hide);
-    if (!left) onFail();
-  }, 2000);
-}
-
 export function InviteSheet({ meeting, onClose }: { meeting: Meeting; onClose: () => void }) {
   const m = t().invite;
   const data = useLive(() => loadInviteData(meeting.id), [meeting.id, meeting.updatedAt]);
@@ -60,7 +39,8 @@ export function InviteSheet({ meeting, onClose }: { meeting: Meeting; onClose: (
   const [email, setEmail] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [shared, setShared] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const ios = isIOS();
 
   useEffect(() => {
     if (!data || loaded) return;
@@ -80,17 +60,48 @@ export function InviteSheet({ meeting, onClose }: { meeting: Meeting; onClose: (
   const commitOrganizer = () => {
     if (name.trim() !== data.settings.organizerName || email.trim() !== data.settings.organizerEmail) void saveOrganizer(name, email);
   };
-  const share = async () => {
-    if (!file) return;
+  const blobOf = (text: string) => new Blob([text], { type: 'text/calendar;charset=utf-8;method=REQUEST' });
+  const keep = { kind: 'calendar' as const, seriesName: data.series.name };
+  const before = () => {
     commitOrganizer();
     void rememberChoice(data.series, choice);
+  };
+  /** مشاركة الملف (اختيار تاني) */
+  const share = async () => {
+    if (!file) return;
+    before();
     try {
-      await shareOrDownload(new Blob([file.text], { type: 'text/calendar;charset=utf-8;method=REQUEST' }), file.fileName, file.fileName, { kind: 'calendar', seriesName: data.series.name });
-      setShared(true);
+      await shareOrDownload(blobOf(file.text), file.fileName, file.fileName, keep);
     } catch (e) {
-      if ((e as Error).name === 'AbortError') setShared(true);
-      else alert(fmt(t().common.error, { msg: String(e) }));
+      if ((e as Error).name !== 'AbortError') alert(fmt(t().common.error, { msg: String(e) }));
     }
+  };
+  /** خطوة 1: أندرويد والكمبيوتر تنزيل مباشر؛ الآيفون مشاركة (← حفظ في الملفات) */
+  const saveFile = async () => {
+    if (!file) return;
+    before();
+    if (!ios) {
+      downloadFile(blobOf(file.text), file.fileName, keep);
+      setSaved(true);
+      return;
+    }
+    try {
+      await shareOrDownload(blobOf(file.text), file.fileName, file.fileName, keep);
+      setSaved(true);
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') alert(fmt(t().common.error, { msg: String(e) }));
+    }
+  };
+  const mail = buildInviteMail({ ...data, settings: { ...data.settings, organizerEmail: email } }, choice, todayISO());
+  /** خطوة 2: إيميل جديد للحاضرين */
+  const openMail = () => {
+    if (!mail?.to.length) return;
+    before();
+    const a = document.createElement('a');
+    a.href = mail.href;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   };
   const copy = async () => {
     if (!preview?.attendees.length) return;
@@ -144,20 +155,38 @@ export function InviteSheet({ meeting, onClose }: { meeting: Meeting; onClose: (
             </div>
           )}
 
-          <div class="btn-col">
-            <button class="btn" onClick={() => void copy()} disabled={!preview?.attendees.length}>
-              {copied ? m.copied : m.copyEmails}
-            </button>
-            <button class="btn primary" onClick={() => void share()} disabled={!file}>
-              {m.share}
-            </button>
-            {shared && (
-              <button class="btn ghost" onClick={() => openOutlook(() => alert(m.outlookFailed))}>
-                {m.openOutlook}
+          <ol class="invite-steps">
+            <li>
+              <button class="btn primary full-width" onClick={() => void saveFile()} disabled={!file}>
+                {saved ? '✓ ' : ''}
+                {ios ? m.saveIos : m.download}
               </button>
-            )}
-          </div>
-          <p class="muted small">{m.steps}</p>
+              {ios && <small class="muted">{m.saveIosHint}</small>}
+            </li>
+            <li>
+              <button class="btn primary full-width" onClick={openMail} disabled={!mail?.to.length}>
+                {m.newEmail}
+              </button>
+              {!mail?.to.length && <small class="warn">{m.noAttendees}</small>}
+              {mail && mail.level !== 'full' && <small class="muted">{m.mailShort}</small>}
+            </li>
+            <li>
+              <span class="step-text">{ios ? m.attachStepIos : m.attachStep}</span>
+            </li>
+          </ol>
+
+          <details class="map-box">
+            <summary>{m.more}</summary>
+            <div class="btn-col">
+              <button class="btn" onClick={() => void share()} disabled={!file}>
+                {m.share}
+              </button>
+              <small class="muted">{m.shareNote}</small>
+              <button class="btn ghost" onClick={() => void copy()} disabled={!preview?.attendees.length}>
+                {copied ? m.copied : m.copyEmails}
+              </button>
+            </div>
+          </details>
           <p class="help-tip">{m.hint}</p>
         </>
       )}

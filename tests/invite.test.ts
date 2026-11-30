@@ -5,10 +5,10 @@ import { createMeeting } from '../src/db/repos/meetings';
 import { addPerson } from '../src/db/repos/people';
 import { createSeries } from '../src/db/repos/series';
 import { addTaskUpdate, createTask, setTaskStatus } from '../src/db/repos/tasks';
-import { inviteDescription, type InviteLabels } from '../src/domain/invite';
+import { inviteDescription, inviteMailBody, MAIL_BODY_MAX, mailtoHref, type InviteLabels } from '../src/domain/invite';
 import { emptySeriesDraft } from '../src/domain/series';
 import { foldLine, inviteAttendees, meetingInviteIcs, type MeetingInviteInput } from '../src/export/ics';
-import { buildInviteFile, inviteUid, loadInviteData, saveOrganizer } from '../src/export/invite';
+import { buildInviteFile, buildInviteMail, inviteUid, loadInviteData, saveOrganizer } from '../src/export/invite';
 import { freshDb } from './helpers';
 
 const now = new Date('2026-12-01T08:00:00Z');
@@ -162,5 +162,78 @@ describe('invite file from the database', () => {
     await d.settings.put({ key: 'timeZone', value: 'Africa/Cairo' });
     const keys = ((await exportBackup('t', d)).tables.settings as { key: string }[]).map((r) => r.key);
     expect(keys).toEqual(expect.arrayContaining(['organizer', 'timeZone']));
+  });
+});
+
+describe('invite email (mailto:)', () => {
+  const L = {
+    title: 'المهام المفتوحة:',
+    none: 'مفيش مهام مفتوحة.',
+    needed: 'المطلوب',
+    due: 'الموعد',
+    noDate: 'من غير موعد',
+    unassigned: 'يُحدَّد',
+    formatDate: (d: string) => d.split('-').reverse().join('/'),
+    when: 'الميعاد: {date} الساعة {time} ({min} دقيقة)',
+    attach: 'مرفق ملف الدعوة، افتحه علشان تضيف الميعاد لتقويمك.',
+    owner: '{name}: {n} مهمة',
+    ownerLate: '{name}: {n} مهمة، منها {late} متأخرة',
+    total: 'المهام المفتوحة: {n}، منها {late} متأخرة',
+  };
+  const owners = new Map([
+    ['p1', 'شخص أول'],
+    ['p2', 'شخص تاني'],
+  ]);
+  const when = { date: '08/12/2026', time: '10:00', min: 60 };
+  const task = (i: number, ownerId: string | null, targetDate?: string) => ({ code: `Q-${i}`, description: `مهمة رقم ${i} ` + 'وصف '.repeat(12), status: 'in_progress' as const, ownerId, targetDate });
+
+  it('puts every attendee in “To”, an encoded Arabic subject and body with CRLF', () => {
+    const href = mailtoHref(['one@example.com', 'two@example.com'], 'دعوة: الجودة — الاجتماع 5 — 08/12/2026 10:00', 'سطر أول\nسطر تاني');
+    expect(href.startsWith('mailto:one@example.com,two@example.com?subject=')).toBe(true);
+    const u = new URL(href);
+    expect(u.searchParams.get('subject')).toBe('دعوة: الجودة — الاجتماع 5 — 08/12/2026 10:00');
+    expect(u.searchParams.get('body')).toBe('سطر أول\r\nسطر تاني');
+    expect(href).toContain('%0D%0A');
+    expect(href).not.toMatch(/[\u0600-\u06FF]/); // العربي متشفّر
+  });
+
+  it('full body: the time, the same description as the invite, and the attachment line', () => {
+    const { body, level } = inviteMailBody([task(1, 'p1', '2026-11-01'), task(2, 'p2')], owners, '2026-12-01', when, L, true);
+    expect(level).toBe('full');
+    const plain = strip(body);
+    expect(plain.split('\n')[0]).toBe('الميعاد: 08/12/2026 الساعة 10:00 (60 دقيقة)');
+    expect(plain).toContain('⚠️ Q-1');
+    expect(plain).toContain('شخص تاني (1)');
+    expect(plain.trim().endsWith('مرفق ملف الدعوة، افتحه علشان تضيف الميعاد لتقويمك.')).toBe(true);
+  });
+
+  it('shortens long bodies to a per-owner summary, then to the total; the limit is on the readable text', () => {
+    const many = Array.from({ length: 40 }, (_, i) => task(i + 1, i % 2 ? 'p1' : 'p2', i % 3 ? undefined : '2026-11-01'));
+    const s = inviteMailBody(many, owners, '2026-12-01', when, L, true);
+    expect(s.level).toBe('summary');
+    expect(s.body.length).toBeLessThanOrEqual(MAIL_BODY_MAX);
+    const plain = strip(s.body);
+    expect(plain).toContain('المهام المفتوحة: 40، منها 14 متأخرة');
+    expect(plain).toMatch(/شخص (أول|تاني): 20 مهمة، منها 7 متأخرة/);
+    expect(plain).toContain('مرفق ملف الدعوة');
+    const t = inviteMailBody(many, owners, '2026-12-01', when, L, true, 120);
+    expect(t.level).toBe('total');
+    expect(strip(t.body)).toContain('المهام المفتوحة: 40');
+    // الإيميلات كاملة حتى مع الملخص
+    const to = Array.from({ length: 30 }, (_, i) => `person${i}@example.com`);
+    const href = mailtoHref(to, 's', s.body);
+    expect(href.split('?')[0]).toBe('mailto:' + to.join(','));
+  });
+
+  it('buildInviteMail uses the members with emails and the next meeting', async () => {
+    const d = freshDb();
+    const p1 = await addPerson({ name: 'شخص أول', title: '', position: '', email: 'one@example.com' }, d);
+    const p2 = await addPerson({ name: 'شخص تاني', title: '', position: '', email: '' }, d);
+    const s = await createSeries({ ...emptySeriesDraft(), name: 'الجودة', taskPrefix: 'Q', memberIds: [p1.id, p2.id] }, d);
+    const m = await createMeeting(s.id, '2026-12-01', d);
+    await d.meetings.update(m.id, { nextDate: '2026-12-08' });
+    const mail = buildInviteMail((await loadInviteData(m.id, d))!, { time: '10:00', durationMin: 60 }, '2026-12-01')!;
+    expect(mail.to).toEqual(['one@example.com']);
+    expect(new URL(mail.href).searchParams.get('subject')).toBe('دعوة: الجودة — الاجتماع 2 — 08/12/2026 10:00');
   });
 });

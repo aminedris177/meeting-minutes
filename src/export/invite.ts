@@ -5,7 +5,7 @@ import { latestTextUpdate } from '../db/repos/tasks';
 import { db, type AppDB } from '../db/schema';
 import type { ID, Meeting, Series, TaskUpdate } from '../db/types';
 import { isOpen } from '../domain/delay';
-import { inviteDescription, type InviteTask } from '../domain/invite';
+import { inviteDescription, inviteMailBody, mailtoHref, type InviteTask, type MailLevel } from '../domain/invite';
 import { fmt, isRtl, t } from '../i18n';
 import { formatDate, type ISODate } from '../lib/dates';
 import { DEFAULT_CAL_OPTIONS, DEFAULT_TZ, inviteAttendees, knownTz, meetingInviteIcs, type InvitePerson } from './ics';
@@ -136,4 +136,37 @@ export function savedChoice(series: Series): InviteChoice {
 export async function rememberChoice(series: Series, choice: InviteChoice, d: AppDB = db): Promise<void> {
   const c = series.calendar ?? DEFAULT_CAL_OPTIONS;
   await d.series.update(series.id, { calendar: { ...c, time: choice.time, durationMin: choice.durationMin } });
+}
+
+/** إيميل جديد للحاضرين (mailto:) — العنوان، والنص (كامل أو ملخص لو طويل)، وكل الإيميلات في «إلى». */
+export function buildInviteMail(data: InviteData, choice: InviteChoice, today: ISODate): { href: string; level: MailLevel; to: string[] } | null {
+  const date = data.meeting.nextDate;
+  if (!date) return null;
+  const m = t().invite;
+  const { attendees } = inviteAttendees(data.members, data.settings.organizerEmail || '');
+  const to = attendees.map((a) => a.email);
+  const when = `${formatDate(date)} ${choice.time}`;
+  const subject = fmt(m.mailSubject, { series: data.series.name, n: data.meeting.number + 1, when });
+  const { body, level } = inviteMailBody(
+    data.tasks,
+    data.owners,
+    today,
+    { date: formatDate(date), time: choice.time, min: choice.durationMin },
+    {
+      title: m.descTitle,
+      none: m.descNone,
+      needed: m.needed,
+      due: m.due,
+      noDate: m.noDate,
+      unassigned: t().task.unassigned,
+      formatDate,
+      when: m.mailWhen,
+      attach: m.mailAttach,
+      owner: m.mailOwner,
+      ownerLate: m.mailOwnerLate,
+      total: m.mailTotal,
+    },
+    isRtl(),
+  );
+  return { href: mailtoHref(to, subject, body), level, to };
 }

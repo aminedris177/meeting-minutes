@@ -63,3 +63,16 @@ async function deliver(blob: Blob, fileName: string, title?: string): Promise<'s
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
   return 'downloaded';
 }
+
+/** تنزيل مباشر من غير قايمة المشاركة (أندرويد والكمبيوتر). لو keep: نسخة في «الملفات المصدّرة». */
+export function downloadFile(blob: Blob, fileName: string, keep?: KeepMeta): void {
+  if (keep) void saveExportedFile(blob, fileName, keep).catch(() => alert(t().files.saveFailed));
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}

@@ -50,3 +50,7 @@ export function formatBytes(n: number): string {
   if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`;
   return `${(n / 1024 ** 3).toFixed(1)} GB`;
 }
+
+export function isAndroid(): boolean {
+  return /Android/i.test(navigator.userAgent);
+}
