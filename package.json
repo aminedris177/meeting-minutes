@@ -1,6 +1,6 @@
 {
   "name": "meeting-minutes",
-  "private": true,
+  "private": false,
   "version": "1.12.0",
   "type": "module",
   "scripts": {
