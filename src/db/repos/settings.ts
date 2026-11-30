@@ -11,6 +11,10 @@ export const SETTING = {
   organizer: 'organizer',
   /** المنطقة الزمنية لملفات التقويم (الافتراضي Africa/Cairo) */
   timeZone: 'timeZone',
+  /** التحقق الدوري من النت (خاص بالجهاز، مش بيدخل في النسخة ولا الاسترجاع، وبيفضل بعد مسح البيانات) */
+  lastOnlineCheck: 'lastOnlineCheck',
+  lastSeenTime: 'lastSeenTime',
+  lastPolicy: 'lastPolicy',
 } as const;
 
 export async function getSetting<T>(key: string, d: AppDB = db): Promise<T | undefined> {

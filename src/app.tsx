@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { resetScroll } from './lib/scroll';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
 import { BottomNav } from './components/BottomNav';
@@ -9,6 +9,9 @@ import { getPin, isSessionUnlocked, setSessionUnlocked } from './lib/pin';
 import { useLang } from './lib/lang';
 import { useBadgeSync } from './lib/alerts';
 import { UpdatePrompt } from './components/UpdatePrompt';
+import { OnlineBanner, OnlineGateScreen } from './components/OnlineGate';
+import { isBlocking } from './domain/onlinePolicy';
+import { useOnlineGate } from './lib/useOnlineGate';
 import { Tour } from './components/Tour';
 import { isInstallHintDismissed, setInstallHintDismissed } from './lib/install';
 import { isStandalone } from './lib/platform';
@@ -27,7 +30,6 @@ import { SeriesWizard } from './screens/series/SeriesWizard';
 import { SettingsScreen } from './screens/settings/Settings';
 import { ExportedFilesScreen } from './screens/settings/ExportedFiles';
 
-const UPDATE_CHECK_MS = 60 * 60 * 1000; // فحص التحديثات كل ساعة وعند الرجوع للتطبيق
 
 export function App() {
   // تغيير اللغة بيعيد رسم كل الشاشات (key على العنصر الرئيسي)
@@ -39,23 +41,20 @@ export function App() {
   const seg = segs[0] ?? '';
   // الشاشات اللي بملء الشاشة (معالجات) من غير الشريط السفلي
   const fullscreen = (seg === 'series' && (segs[1] === 'new' || segs[2] === 'edit')) || seg === 'meeting';
+  const regRef = useRef<ServiceWorkerRegistration | null>(null);
 
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     offlineReady: [offlineReady],
     updateServiceWorker,
   } = useRegisterSW({
+    // الفحص الدوري (كل ساعة وعند الرجوع) بقى جزء من التحقق من النت تحت
     onRegisteredSW(_url, reg) {
-      if (!reg) return;
-      const check = () => {
-        if (navigator.onLine) void reg.update();
-      };
-      setInterval(check, UPDATE_CHECK_MS);
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') check();
-      });
+      regRef.current = reg ?? null;
     },
   });
+  // التحقق الدوري من النت: policy.json + تحديث الـ Service Worker
+  const online = useOnlineGate(() => regRef.current);
 
   const [showInstall, setShowInstall] = useState(() => !isStandalone() && !isInstallHintDismissed());
   // رسالة «جاهز بدون إنترنت» معلومة بس — بتختفي لوحدها. (حالة offlineReady نفسها بتفضل للإعدادات)
@@ -90,6 +89,10 @@ export function App() {
     );
   }
 
+  // بعد الـ PIN: لسه بيقرا حالة الاتصال → متعرضش حاجة؛ قفل / لازم تحدّث / متوقف → شاشة كاملة
+  if (!online.ready) return <div class="app" />;
+  if (isBlocking(online.applied)) return <OnlineGateScreen gate={online} status={online.applied} getReg={() => regRef.current} />;
+
   const dismissInstall = () => {
     setInstallHintDismissed(true);
     setShowInstall(false);
@@ -122,7 +125,7 @@ export function App() {
         ) : segs[1] === 'files' ? (
           <ExportedFilesScreen />
         ) : (
-          <SettingsScreen offlineReady={offlineReady} onShowInstall={reopenInstall} />
+          <SettingsScreen offlineReady={offlineReady} onShowInstall={reopenInstall} online={online} />
         );
       break;
     case 'series':
@@ -150,6 +153,7 @@ export function App() {
 
   return (
     <div key={lang} class={`app ${fullscreen ? 'fullscreen' : ''}`}>
+      <OnlineBanner gate={online} getReg={() => regRef.current} />
       {showInstall && seg === '' && (
         <div class="install-wrap">
           <InstallHint onDismiss={dismissInstall} />

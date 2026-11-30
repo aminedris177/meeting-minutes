@@ -1403,3 +1403,63 @@ fieldset.conflict legend {
 .invite-steps .step-text {
   font-weight: 600;
 }
+/* التحقق من النت */
+.online-banners {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.online-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  padding-top: max(8px, env(safe-area-inset-top));
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+.online-banner.warn {
+  background: #fff4e5;
+  color: #7a4b00;
+}
+.online-banner.info {
+  background: var(--light, #eef4f7);
+}
+.online-banner .btn {
+  flex: none;
+}
+.online-gate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 16px;
+}
+.gate-card {
+  max-width: 420px;
+  width: 100%;
+  text-align: center;
+}
+.gate-card h1 {
+  font-size: 1.3rem;
+  margin: 4px 0 10px;
+}
+.gate-message {
+  white-space: pre-line;
+  font-weight: 600;
+}
+.online-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ok-text {
+  color: var(--ok, #1a7f37);
+}

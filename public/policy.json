@@ -1,0 +1,7 @@
+{
+  "warnAfterDays": 7,
+  "lockAfterDays": 14,
+  "minVersion": "1.0.0",
+  "disabled": false,
+  "message": ""
+}

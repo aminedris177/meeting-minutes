@@ -4,7 +4,7 @@ import { ChevronIcon, HelpIcon, PeopleIcon } from '../../components/icons';
 import { useLive } from '../../db/live';
 import { db } from '../../db/schema';
 import { fmt, t } from '../../i18n';
-import { formatDate } from '../../lib/dates';
+import { formatDate, toISODate } from '../../lib/dates';
 import { formatBytes, getPersistState, getStorageUsage, isStandalone, type PersistState } from '../../lib/platform';
 import { BackupCard } from './BackupCard';
 import { LanguageCard } from './LanguageCard';
@@ -14,13 +14,15 @@ import { PinCard } from './PinCard';
 import { BadgeCard } from './BadgeCard';
 import { InviteSettingsCard } from './InviteSettingsCard';
 import { listFiles } from '../../db/files';
+import type { OnlineGate } from '../../lib/useOnlineGate';
 
 interface Props {
   offlineReady: boolean;
   onShowInstall: () => void;
+  online?: OnlineGate;
 }
 
-export function SettingsScreen({ offlineReady, onShowInstall }: Props) {
+export function SettingsScreen({ offlineReady, onShowInstall, online }: Props) {
   const m = t().settings;
   const [persist, setPersist] = useState<PersistState | null>(null);
   const [usage, setUsage] = useState<string>('');
@@ -104,6 +106,20 @@ export function SettingsScreen({ offlineReady, onShowInstall }: Props) {
           {m.build}: <span dir="ltr">{__BUILD_ID__} · {formatDate(__BUILD_DATE__)}</span>
         </p>
         <p class="muted">{offlineReady || navigator.serviceWorker?.controller ? m.offlineReady : m.offlineNotReady}</p>
+        {online && (
+          <div class="online-row">
+            <p class="muted">
+              {t().online.lastCheck}:{' '}
+              <span dir="ltr">{online.lastOnline ? `${formatDate(toISODate(new Date(online.lastOnline)))} ${new Date(online.lastOnline).toTimeString().slice(0, 5)}` : '—'}</span>
+              {online.lastResult && !online.checking && (
+                <span class={online.lastResult === 'ok' ? 'ok-text' : 'warn'}> · {online.lastResult === 'ok' ? t().online.checkOk : t().online.stillOffline}</span>
+              )}
+            </p>
+            <button class="btn sm" disabled={online.checking} onClick={() => void online.check()}>
+              {online.checking ? t().online.checking : t().online.checkNow}
+            </button>
+          </div>
+        )}
       </section>
     </Screen>
   );

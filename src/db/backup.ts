@@ -16,7 +16,9 @@ export const TABLES = ['org', 'people', 'series', 'meetings', 'attendance', 'tas
 export type TableName = (typeof TABLES)[number];
 
 /** إعدادات خاصة بالجهاز — مبتدخلش في النسخة ومبتتمسحش بالاسترجاع */
-const DEVICE_SETTINGS: string[] = [SETTING.pin, SETTING.lastBackupAt, SETTING.overdueNotify];
+/** التحقق من النت: محدش يرجّع تاريخ قديم باسترجاع، ومسح البيانات (نسيان الـ PIN) ميصفّرش المدة */
+const ONLINE_SETTINGS: string[] = [SETTING.lastOnlineCheck, SETTING.lastSeenTime, SETTING.lastPolicy];
+const DEVICE_SETTINGS: string[] = [SETTING.pin, SETTING.lastBackupAt, SETTING.overdueNotify, ...ONLINE_SETTINGS];
 
 export interface BackupFile {
   format: typeof BACKUP_FORMAT;
@@ -216,7 +218,9 @@ export async function wipeAllData(appVersion: string, d: AppDB = db): Promise<vo
   // الملفات المصدّرة فيها بيانات كمان (لو مسح بسبب نسيان الـ PIN)
   await clearAllFiles().catch(() => {});
   await d.transaction('rw', TABLES.map((t) => d.table(t)), async () => {
+    const keep = await d.settings.where('key').anyOf(ONLINE_SETTINGS).toArray();
     for (const t of TABLES) await d.table(t).clear();
+    await d.settings.bulkPut(keep);
   });
 }
 
