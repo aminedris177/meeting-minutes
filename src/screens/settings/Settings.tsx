@@ -12,6 +12,7 @@ import { AppearanceCard } from './AppearanceCard';
 import { OrgCard } from './OrgCard';
 import { PinCard } from './PinCard';
 import { BadgeCard } from './BadgeCard';
+import { InviteSettingsCard } from './InviteSettingsCard';
 import { listFiles } from '../../db/files';
 
 interface Props {
@@ -54,6 +55,7 @@ export function SettingsScreen({ offlineReady, onShowInstall }: Props) {
       <LanguageCard />
       <AppearanceCard />
       <OrgCard />
+      <InviteSettingsCard />
 
       <a class="card nav-card" href="#/settings/people">
         <PeopleIcon />

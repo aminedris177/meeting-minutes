@@ -1328,3 +1328,10 @@ a.chip {
   display: flex;
   justify-content: flex-end;
 }
+/* دعوة الاجتماع القادم */
+.invite-people {
+  margin: 8px 0;
+}
+.invite-people p {
+  margin: 4px 0;
+}

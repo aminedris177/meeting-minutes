@@ -8,6 +8,7 @@ import type { Meeting, MinutesModel } from '../../db/types';
 import { exportMinutes, type ExportKind } from '../../export/actions';
 import { fmt, t } from '../../i18n';
 import { useObjectUrl } from '../../lib/image';
+import { InviteSheet } from './InviteSheet';
 
 export function MinutesPanel({ meeting }: { meeting: Meeting }) {
   const m = t().meeting;
@@ -16,6 +17,7 @@ export function MinutesPanel({ meeting }: { meeting: Meeting }) {
   const logoUrl = useObjectUrl(org?.logo);
   const [busy, setBusy] = useState<ExportKind | null>(null);
   const isFinal = meeting.status === 'final';
+  const [inviting, setInviting] = useState(false);
 
   const run = async (kind: ExportKind, mdl: MinutesModel) => {
     setBusy(kind);
@@ -51,12 +53,16 @@ export function MinutesPanel({ meeting }: { meeting: Meeting }) {
             </button>
           </div>
         )}
+        <button class="btn full-width" onClick={() => setInviting(true)}>
+          {t().invite.button}
+        </button>
         {isFinal && (
           <button class="btn ghost sm" onClick={() => confirm(m.confirmReopen) && void reopenMeeting(meeting.id)}>
             {m.reopen}
           </button>
         )}
       </section>
+      {inviting && <InviteSheet meeting={meeting} onClose={() => setInviting(false)} />}
       {model && (
         <ScaledPage>
           <MinutesView model={model} logoUrl={logoUrl} />

@@ -36,8 +36,8 @@ describe('series meetings calendar', () => {
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
     expect(u).toContain('UID:series-abc@meeting-minutes');
-    expect(u).toContain('DTSTART:20261123T093000');
-    expect(u).toContain('DTEND:20261123T110000');
+    expect(u).toContain('DTSTART;TZID=Africa/Cairo:20261123T093000');
+    expect(u).toContain('DTEND;TZID=Africa/Cairo:20261123T110000');
     expect(u).toContain('RRULE:FREQ=WEEKLY;INTERVAL=1');
     expect(u).toContain('SUMMARY:اجتماع الجودة\\, الأسبوعي');
     expect(u).toContain('SEQUENCE:3');
@@ -45,14 +45,16 @@ describe('series meetings calendar', () => {
     expect(u.match(/BEGIN:VALARM/g)).toHaveLength(2);
     expect(u).toContain('TRIGGER:-P1D');
     expect(u).toContain('TRIGGER:-PT1H');
-    expect(u).not.toContain('Z\r\nDTEND'); // وقت محلي، مش UTC
+    expect(u).not.toContain('Z\r\nDTEND'); // بالمنطقة الزمنية، مش UTC
+    expect(u).toContain('BEGIN:VTIMEZONE\r\nTZID:Africa/Cairo');
+    expect(u).toContain('BEGIN:VALARM'); // الحدث المتكرر بالتذكير زي ما هو
   });
 
   it('crosses midnight correctly and supports no reminder', () => {
     const u = unfold(
       seriesMeetingsIcs({ seriesId: 'x', seriesName: 'S', start: '2026-12-31', recurrence: { kind: 'monthly' }, description: '', sequence: 0 }, { time: '23:30', durationMin: 60, reminder: 'none' }, now),
     );
-    expect(u).toContain('DTEND:20270101T003000');
+    expect(u).toContain('DTEND;TZID=Africa/Cairo:20270101T003000');
     expect(u).not.toContain('VALARM');
   });
 });

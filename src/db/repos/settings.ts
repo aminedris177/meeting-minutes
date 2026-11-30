@@ -7,6 +7,10 @@ export const SETTING = {
   lang: 'lang',
   /** إشعار المتأخر (خاص بالجهاز) — بيقراه الـ Service Worker */
   overdueNotify: 'overdueNotify',
+  /** دعوات الاجتماعات: اسم وإيميل المنظم (بيدخل في النسخة الاحتياطية) */
+  organizer: 'organizer',
+  /** المنطقة الزمنية لملفات التقويم (الافتراضي Africa/Cairo) */
+  timeZone: 'timeZone',
 } as const;
 
 export async function getSetting<T>(key: string, d: AppDB = db): Promise<T | undefined> {

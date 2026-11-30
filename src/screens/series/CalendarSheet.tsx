@@ -13,6 +13,7 @@ import { fmt, t } from '../../i18n';
 import { formatDate } from '../../lib/dates';
 import { isIOS } from '../../lib/platform';
 import { saveExportedFile } from '../../db/files';
+import { getInviteSettings } from '../../export/invite';
 
 const REMINDERS: ReminderKey[] = ['none', '15m', '1h', '1d', '1d1h'];
 
@@ -51,6 +52,7 @@ export function CalendarSheet({ series, onClose }: { series: Series; onClose: ()
     [series.id],
   );
   const people = useLive(() => db.people.toArray(), []);
+  const tz = useLive(async () => (await getInviteSettings()).timeZone, []);
   const set = <K extends keyof MeetingCalendarOptions>(k: K, v: MeetingCalendarOptions[K]) => setOpt((o) => ({ ...o, [k]: v }));
 
   const meetingsFile = () => {
@@ -60,6 +62,8 @@ export function CalendarSheet({ series, onClose }: { series: Series; onClose: ()
       text: seriesMeetingsIcs(
         { seriesId: series.id, seriesName: series.name, start: next, recurrence: series.recurrence, description: topics, sequence: Math.floor(series.updatedAt / 1000) },
         opt,
+        new Date(),
+        tz,
       ),
       name: `${safeFileName(`${m.filePrefix}_${series.name}`)}.ics`,
     };
