@@ -978,7 +978,7 @@ export const en: Messages = {
           'If the bar does not show: close the app completely and open it again while online.',
           'To see which version you have: Settings → “About” → Version.',
         ],
-        tips: ['Settings → “Data protection” shows whether storage is persistent and how much space is used.', 'The app needs to go online at least once every two weeks to check for updates. After a week offline a warning bar appears at the top; after two weeks it pauses until you connect (and resumes by itself once the phone is online). Your data is safe, and you can take a backup even while paused. The last connection is in Settings → About.'],
+        tips: ['Settings → “Data protection” shows whether storage is persistent and how much space is used.', 'The app needs to go online at least once every two weeks to check for updates. After a week offline a warning bar appears at the top; after two weeks it pauses until you connect (and resumes by itself once the phone is online). Your data is safe, and you can take a backup even while paused. The last connection is in Settings → About.', 'A change to policy.json reaches the site after the deployment in the GitHub Actions tab shows ✅ (then up to about 10 minutes).'],
       },
     ],
     tipsLabel: 'Note',

@@ -41,8 +41,14 @@ describe('policy.json', () => {
     expect(parsePolicy('{"warnAfterDays":10,"lockAfterDays":5}')).toMatchObject({ warnAfterDays: 10, lockAfterDays: 14 });
   });
 
-  it('the published policy.json starts with minVersion 1.0.0 and is not cached by the service worker', () => {
-    expect(parsePolicy(readFileSync('public/policy.json', 'utf8'))).toEqual(DEFAULT_POLICY);
+  // القيم نفسها (disabled / message / minVersion / الأيام) بتتعدّل من GitHub — الاختبار مايعتمدش عليها
+  // علشان تعديلها عمره ما يوقف النشر. بيتأكد بس إن الملف سليم والأنواع صح ومش في الكاش.
+  it('the published policy.json is valid JSON with the right value types, and is not cached by the service worker', () => {
+    const raw = JSON.parse(readFileSync('public/policy.json', 'utf8')) as Record<string, unknown>;
+    expect(raw && typeof raw === 'object' && !Array.isArray(raw)).toBe(true);
+    const types: Record<string, string> = { warnAfterDays: 'number', lockAfterDays: 'number', minVersion: 'string', disabled: 'boolean', message: 'string' };
+    for (const [k, type] of Object.entries(types)) if (k in raw) expect(typeof raw[k], k).toBe(type);
+    if (typeof raw.minVersion === 'string') expect(raw.minVersion).toMatch(/^\d+(\.\d+){0,2}$/);
     const cfg = readFileSync('vite.config.ts', 'utf8');
     const globs = /globPatterns:\s*\[([^\]]*)\]/.exec(cfg)![1];
     expect(globs).not.toMatch(/json/);
