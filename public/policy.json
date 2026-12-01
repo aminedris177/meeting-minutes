@@ -2,6 +2,6 @@
   "warnAfterDays": 7,
   "lockAfterDays": 14,
   "minVersion": "1.0.0",
-  "disabled": true,
-  "message": "التطبيق متوقف مؤقتاً للصيانة، وهيرجع يوم الخميس"
+  "disabled": false,
+  "message": ""
 }
