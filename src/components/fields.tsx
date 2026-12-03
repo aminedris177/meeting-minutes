@@ -94,16 +94,28 @@ interface ToggleProps {
   checked: boolean;
   onChange: (v: boolean) => void;
   hint?: string;
+  disabled?: boolean;
 }
 
-export function Toggle({ label, checked, onChange, hint }: ToggleProps) {
+export function Toggle({ label, checked, onChange, hint, disabled }: ToggleProps) {
   return (
-    <label class="toggle">
+    <label class={`toggle ${disabled ? 'disabled' : ''}`}>
       <span class="toggle-text">
         <span>{label}</span>
         {hint && <small class="hint">{hint}</small>}
       </span>
-      <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.currentTarget.checked)} />
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => {
+          // controlled: المفتاح بيتغير بس لما القيمة نفسها تتغير (مثلاً لو الموافقة اتلغت يفضل مقفول)
+          const want = e.currentTarget.checked;
+          e.currentTarget.checked = checked;
+          onChange(want);
+        }}
+      />
       <span class="switch" aria-hidden="true" />
     </label>
   );

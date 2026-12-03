@@ -9,6 +9,7 @@ import { latestTextUpdate, listTaskUpdates, setTaskStatus, TASK_STATUSES } from 
 import type { Meeting } from '../../db/types';
 import { fmt, t } from '../../i18n';
 import { formatDate } from '../../lib/dates';
+import { VoiceField } from '../../voice/VoiceField';
 
 export function ReviewStep({ meeting }: { meeting: Meeting }) {
   const m = t().meeting;
@@ -92,6 +93,7 @@ function ReviewCard({ item, meeting }: { item: ReviewItem; meeting: Meeting }) {
 
       <div class="field">
         <label>{m.update}</label>
+        <VoiceField>
         <AutoField
           multiline
           rows={2}
@@ -103,9 +105,11 @@ function ReviewCard({ item, meeting }: { item: ReviewItem; meeting: Meeting }) {
             return saveMeetingUpdate(meeting, task.id, text, latest.current.next);
           }}
         />
+        </VoiceField>
       </div>
       <div class="field">
         <label>{m.nextAction}</label>
+        <VoiceField>
         <AutoField
           multiline
           rows={2}
@@ -116,6 +120,7 @@ function ReviewCard({ item, meeting }: { item: ReviewItem; meeting: Meeting }) {
             return saveMeetingUpdate(meeting, task.id, latest.current.text, next);
           }}
         />
+        </VoiceField>
       </div>
     </section>
   );

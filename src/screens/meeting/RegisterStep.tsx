@@ -8,6 +8,7 @@ import { addRegisterItem, listRegister, REGISTER_STATUSES, removeRegisterItem, u
 import { db } from '../../db/schema';
 import type { Meeting, RegisterItem, RegisterStatus } from '../../db/types';
 import { t } from '../../i18n';
+import { VoiceField } from '../../voice/VoiceField';
 
 export function RegisterStep({ meeting }: { meeting: Meeting }) {
   const m = t().meeting;
@@ -83,7 +84,9 @@ function RegisterSheet({ meeting, item, onClose }: { meeting: Meeting; item?: Re
       <TextField label={m.item} value={name} onInput={setName} autoFocus={!item} />
       <div class="field">
         <label for="reg-text">{m.itemText}</label>
-        <textarea id="reg-text" rows={3} value={text} onInput={(e) => setText(e.currentTarget.value)} />
+        <VoiceField>
+          <textarea id="reg-text" rows={3} value={text} onInput={(e) => setText(e.currentTarget.value)} />
+        </VoiceField>
       </div>
       <div class="field">
         <span class="label">{m.itemStatus}</span>

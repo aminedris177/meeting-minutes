@@ -15,6 +15,8 @@ export const SETTING = {
   lastOnlineCheck: 'lastOnlineCheck',
   lastSeenTime: 'lastSeenTime',
   lastPolicy: 'lastPolicy',
+  /** الإدخال بالصوت { enabled, lang, consentAt } — بيدخل في النسخة الاحتياطية من غير consentAt */
+  voiceInput: 'voiceInput',
 } as const;
 
 export async function getSetting<T>(key: string, d: AppDB = db): Promise<T | undefined> {

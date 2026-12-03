@@ -15,6 +15,7 @@ import { delayDays, isOpen } from '../domain/delay';
 import { fmt, t } from '../i18n';
 import { diffDays, formatDate, todayISO } from '../lib/dates';
 import { navigate } from '../lib/router';
+import { VoiceField } from '../voice/VoiceField';
 
 /** عدد التحديثات اللي بتظهر في السجل قبل «عرض الكل». */
 const RECENT_UPDATES = 5;
@@ -203,11 +204,15 @@ function UpdateComposer({ taskId }: { taskId: string }) {
       <Hint id="export-latest" text={m.hintExport} />
       <div class={`field ${tried && empty ? 'has-error' : ''}`}>
         <label for="upd-text">{m.updateText}</label>
-        <textarea id="upd-text" rows={3} value={text} placeholder={m.updatePlaceholder} onInput={(e) => setText(e.currentTarget.value)} autoFocus />
+        <VoiceField>
+          <textarea id="upd-text" rows={3} value={text} placeholder={m.updatePlaceholder} onInput={(e) => setText(e.currentTarget.value)} autoFocus />
+        </VoiceField>
       </div>
       <div class="field">
         <label for="upd-next">{m.nextAction}</label>
-        <textarea id="upd-next" rows={2} value={next} onInput={(e) => setNext(e.currentTarget.value)} />
+        <VoiceField>
+          <textarea id="upd-next" rows={2} value={next} onInput={(e) => setNext(e.currentTarget.value)} />
+        </VoiceField>
         {tried && empty && <small class="error">{m.updateRequired}</small>}
       </div>
       <DateField label={m.updateDate} value={date} onChange={(v) => setDate(v ?? todayISO())} clearable={false} />

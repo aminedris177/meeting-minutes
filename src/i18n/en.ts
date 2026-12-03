@@ -713,6 +713,23 @@ export const en: Messages = {
     done: 'Added {added}, updated {updated}, rejected {rejected}.',
   },
 
+  voice: {
+    title: 'Voice input',
+    enable: 'Turn on voice input 🎤',
+    needsNet: 'Needs internet. The mic button appears next to text fields in meetings and tasks.',
+    unsupported: 'This browser does not support voice input.',
+    hint: 'Tap the mic and speak; the words are inserted at the cursor without erasing what you wrote, and you can edit them before saving. No audio is stored.',
+    lang: 'Speech language',
+    langs: { 'ar-EG': 'Arabic (Egypt)', 'ar-SA': 'Arabic (Saudi Arabia)', 'en-US': 'English (US)' } as Record<string, string>,
+    consentTitle: 'Before turning it on',
+    consent: 'Your voice is sent to a Google or Apple service to be turned into text, and it needs internet. The app itself does not send or store any data.',
+    agree: 'Agree and turn on',
+    start: 'Voice input',
+    stop: 'Stop listening',
+    unavailable: 'Voice input is not available right now; use the keyboard mic.',
+    deniedHint: 'Microphone permission is denied: allow this site to use the microphone in the browser settings (or phone Settings → Safari or Chrome → Microphone).',
+  },
+
   online: {
     warn: 'The app needs to connect to the internet to check for updates. {n} days left before it stops.',
     checkNow: 'Check now',
@@ -842,7 +859,7 @@ export const en: Messages = {
           'In the Details step, “Copy topics from last meeting” adds the previous meeting’s topics with one tap.',
           'Want to cancel a draft meeting? Tap the trash icon at the top of the meeting, or “Cancel meeting” on the series page. The last approved meeting of a series can be deleted from its page → “Delete meeting” (a safety copy is saved first).',
         ],
-        tips: ['Everything saves on its own. You can leave and continue the draft any time.'],
+        tips: ['Everything saves on its own. You can leave and continue the draft any time.', 'Voice input 🎤: turn it on in Settings → “Voice input” (the first time you accept the privacy note). Then a mic button appears inside the notes, update, decision and task fields: tap and speak, and the words are inserted at the cursor without erasing your text. It needs internet; if it does not work, use the keyboard mic.'],
       },
       {
         id: 'followup',

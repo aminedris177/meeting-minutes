@@ -10,6 +10,7 @@ import { todayISO, type ISODate } from '../../lib/dates';
 import { useLive } from '../../db/live';
 import { listTemplates, removeTemplate, saveTemplate, type TaskTemplate } from '../../db/repos/templates';
 import { CloseIcon } from '../icons';
+import { VoiceField } from '../../voice/VoiceField';
 
 interface Props {
   /** موجودة = تعديل */
@@ -142,7 +143,9 @@ export function TaskForm({ task, seriesList, people, defaultSeriesId, meetingId,
 
       <div class={`field ${descError ? 'has-error' : ''}`}>
         <label for="task-desc">{m.description}</label>
-        <textarea id="task-desc" rows={3} value={f.description} onInput={(e) => set('description', e.currentTarget.value)} autoFocus={!task} />
+        <VoiceField>
+          <textarea id="task-desc" rows={3} value={f.description} onInput={(e) => set('description', e.currentTarget.value)} autoFocus={!task} />
+        </VoiceField>
         {descError && <small class="error">{m.descriptionRequired}</small>}
       </div>
 

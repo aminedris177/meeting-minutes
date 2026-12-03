@@ -7,6 +7,7 @@ import { seriesVisibleStatuses } from '../domain/exportStatuses';
 import { t } from '../i18n';
 import { AppDB, db, LATEST_VERSION, newId } from './schema';
 import { SETTING } from './repos/settings';
+import { voiceForBackup } from '../voice/settings';
 import type { Person, Series } from './types';
 
 export const BACKUP_FORMAT = 'meeting-minutes-backup';
@@ -81,7 +82,11 @@ export async function exportBackup(appVersion: string, d: AppDB = db): Promise<B
   await d.transaction('r', TABLES.map((t) => d.table(t)), async () => {
     for (const t of TABLES) {
       let rows = await d.table(t).toArray();
-      if (t === 'settings') rows = rows.filter((r: { key: string }) => !DEVICE_SETTINGS.includes(r.key));
+      if (t === 'settings')
+        rows = rows
+          .filter((r: { key: string }) => !DEVICE_SETTINGS.includes(r.key))
+          // الإدخال بالصوت: من غير consentAt — الموافقة بتتطلب تاني على الجهاز الجديد
+          .map((r: { key: string; value: unknown }) => (r.key === SETTING.voiceInput ? { ...r, value: voiceForBackup(r.value) } : r));
       raw[t] = rows;
     }
   });

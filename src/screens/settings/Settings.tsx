@@ -13,6 +13,7 @@ import { OrgCard } from './OrgCard';
 import { PinCard } from './PinCard';
 import { BadgeCard } from './BadgeCard';
 import { InviteSettingsCard } from './InviteSettingsCard';
+import { VoiceCard } from './VoiceCard';
 import { listFiles } from '../../db/files';
 import type { OnlineGate } from '../../lib/useOnlineGate';
 
@@ -78,6 +79,7 @@ export function SettingsScreen({ offlineReady, onShowInstall, online }: Props) {
       </a>
       <PinCard />
       <BadgeCard />
+      <VoiceCard />
 
       <section class="card">
         <h2>{m.storage}</h2>

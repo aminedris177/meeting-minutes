@@ -8,6 +8,7 @@ import { mergeTopics, previousMeetingTopics, setNextDate, updateMeeting } from '
 import { useLive } from '../../db/live';
 import type { Meeting } from '../../db/types';
 import { fmt, t } from '../../i18n';
+import { VoiceField } from '../../voice/VoiceField';
 
 interface Topic {
   key: string;
@@ -117,7 +118,9 @@ export function InfoStep({ meeting }: { meeting: Meeting }) {
       <section class="card">
         <div class="field">
           <label for="m-notes">{m.notes}</label>
-          <AutoField id="m-notes" multiline rows={3} value={meeting.notes} placeholder={m.notesPlaceholder} onSave={(notes) => updateMeeting(meeting.id, { notes })} />
+          <VoiceField>
+            <AutoField id="m-notes" multiline rows={3} value={meeting.notes} placeholder={m.notesPlaceholder} onSave={(notes) => updateMeeting(meeting.id, { notes })} />
+          </VoiceField>
         </div>
       </section>
     </>

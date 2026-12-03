@@ -9,6 +9,7 @@ import { compareTaskCodes } from '../../domain/numbering';
 import { db } from '../../db/schema';
 import type { Meeting } from '../../db/types';
 import { t } from '../../i18n';
+import { VoiceField } from '../../voice/VoiceField';
 
 export function DecisionsStep({ meeting }: { meeting: Meeting }) {
   const m = t().meeting;
@@ -47,6 +48,7 @@ export function DecisionsStep({ meeting }: { meeting: Meeting }) {
             <div class="decision" data-dec={dec.id}>
               <div class="decision-top">
                 <span class="order">{i + 1}</span>
+                <VoiceField>
                 <AutoField
                   multiline
                   rows={2}
@@ -55,6 +57,7 @@ export function DecisionsStep({ meeting }: { meeting: Meeting }) {
                   ariaLabel={`${m.decisionPlaceholder} ${i + 1}`}
                   onSave={(text) => updateDecision(dec.id, { text })}
                 />
+                </VoiceField>
                 <button class="icon-btn sm" aria-label={t().drag.remove} onClick={() => void removeDecision(dec.id)}>
                   <CloseIcon width={18} height={18} />
                 </button>
